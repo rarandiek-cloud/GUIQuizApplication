@@ -1,71 +1,53 @@
 
 package com.quizapp;
 
-import com.quizapp.model.User;
 import com.quizapp.model.Question;
-import com.quizapp.model.QuizResult;
+import com.quizapp.util.CSVReader;
 
-import java.time.LocalDateTime;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 public class Main {
 
     public static void main(String[] args) {
 
-        // Create a User object
-        User user = new User(
-                1,
-                "John",
-                "john123",
-                "hashedPassword",
-                "STUDENT"
-        );
+        try {
+            // Load all questions from the CSV file
+            List<Question> questions = CSVReader.loadQuestions();
 
-        // Create a Question object
-        Question question = new Question(
-                1,
-                "Arrays",
-                "What is an array in Java?",
-                "A collection of elements",
-                "A loop",
-                "A method",
-                "A constructor",
-                'A'
-        );
+            // Store the number of questions for each topic
+            Map<String, Integer> topicCounts = new LinkedHashMap<>();
 
-        // Create a QuizResult object
-        QuizResult result = new QuizResult(
-                1,
-                user.getUserId(),
-                LocalDateTime.now(),
-                "Arrays",
-                10,
-                8,
-                2
-        );
+            // Count questions belonging to each topic
+            for (Question question : questions) {
 
-        // Display information
-        System.out.println("JAVA QUIZ APPLICATION");
-        System.out.println("---------------------");
+                String topic = question.getTopic();
 
-        System.out.println("User: " + user.getName());
+                topicCounts.put(
+                        topic,
+                        topicCounts.getOrDefault(topic, 0) + 1
+                );
+            }
 
-        System.out.println("Question: "
-                + question.getQuestionText());
+            // Display the results
+            System.out.println("JAVA QUIZ APPLICATION");
+            System.out.println("---------------------");
 
-        System.out.println("Topic: "
-                + question.getTopic());
+            for (String topic : topicCounts.keySet()) {
+                System.out.println(
+                        topic + ": " + topicCounts.get(topic) + " questions"
+                );
+            }
 
-        System.out.println("Correct Answer: "
-                + question.getCorrectAnswer());
+            System.out.println("---------------------");
+            System.out.println("Total questions: " + questions.size());
 
-        System.out.println("Total Questions: "
-                + result.getTotalQuestionsAttempted());
-
-        System.out.println("Correct Answers: "
-                + result.getCorrectAnswers());
-
-        System.out.println("Wrong Answers: "
-                + result.getWrongAnswers());
-
+        } catch (IOException e) {
+            System.out.println(
+                    "Error loading questions: " + e.getMessage()
+            );
+        }
     }
 }
