@@ -1,11 +1,10 @@
 package com.quizapp;
 
 import com.quizapp.gui.QuizAppFrame;
+import com.quizapp.gui.theme.PurrimerTheme;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
-import javax.swing.UnsupportedLookAndFeelException;
 
 /**
  * Entry point of the Java Quiz Application.
@@ -29,21 +28,12 @@ public class Main {
         String startupWarning = argumentError;
 
         SwingUtilities.invokeLater(() -> {
-            setLookAndFeel();
+            PurrimerTheme.install();
             if (startupWarning != null) {
                 JOptionPane.showMessageDialog(null, startupWarning, "Invalid arguments",
                         JOptionPane.WARNING_MESSAGE);
             }
             new QuizAppFrame(context).start();
         });
-    }
-
-    private static void setLookAndFeel() {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (ClassNotFoundException | InstantiationException | IllegalAccessException
-                 | UnsupportedLookAndFeelException e) {
-            System.err.println("Could not apply system look and feel: " + e.getMessage());
-        }
     }
 }

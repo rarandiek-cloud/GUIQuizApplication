@@ -34,7 +34,7 @@ public class QuizAppFrame extends JFrame {
     private final HistoryScreen historyScreen;
 
     public QuizAppFrame(AppContext context) {
-        super("Java Quiz Application");
+        super("Java quiz application");
         this.context = context;
 
         loginScreen = addScreen(new LoginScreen(this));
@@ -85,21 +85,21 @@ public class QuizAppFrame extends JFrame {
                 context.start();
                 return true;
             } catch (SQLException e) {
-                problem = "Could not connect to the MySQL database.\n\n" + e.getMessage()
-                        + "\n\nCheck that MySQL is running and that db.properties has the correct settings.";
+                problem = "We couldn't connect to the MySQL database. Check that MySQL is running "
+                        + "and that db.properties has the right settings, then try again.\n\nDetails: " + e.getMessage();
             } catch (IOException e) {
-                problem = "Could not read a required file.\n\n" + e.getMessage();
+                problem = "We couldn't read a file the app needs.\n\nDetails: " + e.getMessage();
             } catch (IllegalArgumentException e) {
-                problem = "Invalid configuration.\n\n" + e.getMessage();
+                problem = "The configuration isn't valid. Fix db.properties, then try again.\n\nDetails: "
+                        + e.getMessage();
             } finally {
                 setCursor(Cursor.getDefaultCursor());
             }
 
             System.err.println("[Startup] " + problem);
-            Object[] options = {"Retry", "Exit"};
-            int choice = JOptionPane.showOptionDialog(null, problem, "Startup error",
-                    JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null, options, options[0]);
-            if (choice != 0) {
+            int choice = Dialogs.choose(null, "We couldn't start the app", problem, JOptionPane.ERROR_MESSAGE,
+                    1, UiStyle.button("Exit"), UiStyle.primaryButton("Try again"));
+            if (choice != 1) {
                 return false;
             }
         }
@@ -143,8 +143,8 @@ public class QuizAppFrame extends JFrame {
      * @param askFirst whether to ask the user for confirmation
      */
     void exitApplication(boolean askFirst) {
-        if (askFirst && JOptionPane.showConfirmDialog(this, "Do you want to exit the application?",
-                "Exit", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+        if (askFirst && !Dialogs.confirm(this, "Exit the app?",
+                "We'll close the database connection and quit.", "Cancel", "Exit", false)) {
             return;
         }
         try {

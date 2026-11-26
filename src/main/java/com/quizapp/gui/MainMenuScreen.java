@@ -1,51 +1,43 @@
 package com.quizapp.gui;
 
+import com.quizapp.gui.theme.PurrimerFonts;
 import com.quizapp.model.User;
 import com.quizapp.service.QuizSession;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.util.List;
 
 /**
- * Main menu: one button per quiz topic, plus history, logout and exit.
+ * Main menu: one row per quiz topic, plus history, logout and exit.
  */
 public class MainMenuScreen extends BaseScreen {
 
     private final JLabel welcome = new JLabel();
-    private final JPanel topicPanel = new JPanel(new GridLayout(0, 1, 0, 10));
+    private final CardPanel topicCard = new CardPanel("Topics");
 
     public MainMenuScreen(QuizAppFrame app) {
         super(app);
 
-        add(UiStyle.header(welcome, new JLabel("Choose a topic to start a quiz")), BorderLayout.NORTH);
+        add(UiStyle.pageHeader(welcome, new JLabel("Choose a topic to start a quiz")), BorderLayout.NORTH);
 
-        topicPanel.setOpaque(false);
-        JPanel center = new JPanel(new GridBagLayout());
-        center.setOpaque(false);
-        center.add(topicPanel);
-        add(center, BorderLayout.CENTER);
+        // Dense lists are rows inside one box, not a stack of separate cards
+        JPanel center = UiStyle.transparent(new BorderLayout());
+        center.setBorder(BorderFactory.createEmptyBorder(8, UiStyle.GUTTER - 3, 0, UiStyle.GUTTER - 3));
+        center.add(topicCard, BorderLayout.NORTH);
+        add(UiStyle.scrollable(center), BorderLayout.CENTER);
 
-        JButton history = UiStyle.button("My Results");
-        JButton logout = UiStyle.button("Logout");
+        JButton history = UiStyle.button("My results");
+        JButton logout = UiStyle.button("Log out");
         JButton exit = UiStyle.button("Exit");
         history.addActionListener(e -> app.showHistory());
         logout.addActionListener(e -> app.showLogin());
         exit.addActionListener(e -> app.exitApplication(true));
-
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        bottom.setOpaque(false);
-        bottom.setBorder(BorderFactory.createEmptyBorder(10, 16, 16, 16));
-        bottom.add(history);
-        bottom.add(logout);
-        bottom.add(exit);
-        add(bottom, BorderLayout.SOUTH);
+        add(UiStyle.footer(new JComponent[0], history, logout, exit), BorderLayout.SOUTH);
     }
 
     @Override
@@ -56,31 +48,40 @@ public class MainMenuScreen extends BaseScreen {
     @Override
     public void onShow() {
         User user = context().getCurrentUser();
-        welcome.setText("Welcome, " + (user != null ? user.getName() : "") + "!");
+        welcome.setText(user != null ? "Welcome, " + user.getName() : "Welcome");
 
-        topicPanel.removeAll();
+        topicCard.clearRows();
         List<String> topics = callSafely("Loading topics", () -> context().getQuestionDao().findTopics())
                 .orElse(List.of());
 
         if (topics.isEmpty()) {
-            JLabel none = new JLabel("No quiz topics are available.");
-            none.setFont(UiStyle.BODY_FONT);
-            topicPanel.add(none);
+            JPanel row = UiStyle.transparent(new BorderLayout());
+            row.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+            row.add(UiStyle.label("No quiz topics yet. Check that the question bank was imported.",
+                    PurrimerFonts.bodyMedium(), "muted"));
+            topicCard.addRow(row);
         }
         for (String topic : topics) {
-            JButton button = UiStyle.topicButton(topic);
-            button.addActionListener(e -> startQuiz(topic));
-            topicPanel.add(button);
+            JButton start = UiStyle.button("Start quiz");
+            start.getAccessibleContext().setAccessibleName("Start quiz: " + topic);
+            start.addActionListener(e -> startQuiz(topic));
+
+            JPanel row = UiStyle.transparent(new BorderLayout(16, 0));
+            row.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 12));
+            row.add(UiStyle.label(topic, PurrimerFonts.bodyMediumStrong(), null), BorderLayout.CENTER);
+            row.add(start, BorderLayout.EAST);
+            topicCard.addRow(row);
         }
-        topicPanel.revalidate();
-        topicPanel.repaint();
+        topicCard.revalidate();
+        topicCard.repaint();
     }
 
     private void startQuiz(String topic) {
         callSafely("Loading questions", () -> context().getQuestionDao().findByTopic(topic))
                 .ifPresent(questions -> {
                     if (questions.isEmpty()) {
-                        showError("No questions", "There are no questions for " + topic + ".");
+                        showError("No questions yet", "There are no questions for " + topic
+                                + ". Choose another topic.");
                         return;
                     }
                     app.startQuiz(new QuizSession(context().getCurrentUser(), topic, questions));

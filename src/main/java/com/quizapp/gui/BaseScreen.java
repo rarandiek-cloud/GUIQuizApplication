@@ -22,7 +22,6 @@ public abstract class BaseScreen extends JPanel {
     protected BaseScreen(QuizAppFrame app) {
         super(new BorderLayout());
         this.app = app;
-        setBackground(UiStyle.BACKGROUND);
     }
 
     /** @return the unique card name of this screen */
@@ -57,17 +56,20 @@ public abstract class BaseScreen extends JPanel {
         try {
             return Optional.ofNullable(task.run());
         } catch (SQLException e) {
-            showError("Database error", what + " failed.\n\n" + e.getMessage()
-                    + "\n\nPlease check that the MySQL server is running.");
+            showError("We couldn't reach the database", what + " didn't finish. "
+                    + "Check that the MySQL server is running, then try again.\n\nDetails: " + e.getMessage());
         } catch (FileNotFoundException e) {
-            showError("File not found", what + " failed.\n\n" + e.getMessage());
+            showError("We couldn't find a file", what + " didn't finish because a file is missing.\n\n"
+                    + "Details: " + e.getMessage());
         } catch (IOException e) {
-            showError("File error", what + " failed.\n\n" + e.getMessage());
+            showError("We couldn't use a file", what + " didn't finish. "
+                    + "Check that the file isn't open in another program, then try again.\n\nDetails: " + e.getMessage());
         } catch (IllegalArgumentException e) {
-            showError("Invalid input", e.getMessage());
+            showError("Check what you entered", e.getMessage());
         } catch (RuntimeException e) {
             e.printStackTrace();
-            showError("Unexpected error", what + " failed.\n\n" + e);
+            showError("Something went wrong", what + " didn't finish because of an unexpected problem. "
+                    + "Try again; if it keeps happening, restart the app.\n\nDetails: " + e);
         }
         return Optional.empty();
     }
@@ -92,8 +94,14 @@ public abstract class BaseScreen extends JPanel {
         JOptionPane.showMessageDialog(this, message, title, JOptionPane.INFORMATION_MESSAGE);
     }
 
-    protected boolean confirm(String title, String message) {
-        return JOptionPane.showConfirmDialog(this, message, title, JOptionPane.YES_NO_OPTION)
-                == JOptionPane.YES_OPTION;
+    /**
+     * Asks a question whose buttons name the outcome, e.g. "Keep answering" and "Submit anyway".
+     *
+     * @param destructive whether the accepting action loses something (it gets the danger style)
+     * @return true if the accepting button was pressed
+     */
+    protected boolean confirm(String title, String message, String cancelLabel, String acceptLabel,
+                              boolean destructive) {
+        return Dialogs.confirm(this, title, message, cancelLabel, acceptLabel, destructive);
     }
 }

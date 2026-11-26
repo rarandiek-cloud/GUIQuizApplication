@@ -1,5 +1,7 @@
 package com.quizapp.gui;
 
+import com.formdev.flatlaf.FlatClientProperties;
+import com.quizapp.gui.theme.PurrimerFonts;
 import com.quizapp.model.User;
 
 import javax.swing.BorderFactory;
@@ -10,6 +12,10 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -21,30 +27,55 @@ import java.util.Optional;
  */
 public class LoginScreen extends BaseScreen {
 
-    private final JTabbedPane tabs = new JTabbedPane();
+    private static final int FIELD_COLUMNS = 24;
 
-    private final JTextField loginUsername = new JTextField(20);
-    private final JPasswordField loginPassword = new JPasswordField(20);
+    /** Sized to the selected tab, so the card is only as tall as the form it shows. */
+    private final JTabbedPane tabs = new JTabbedPane() {
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension size = super.getPreferredSize();
+            Component selected = getSelectedComponent();
+            if (selected == null) {
+                return size;
+            }
+            int tallest = 0;
+            for (Component tab : getComponents()) {
+                tallest = Math.max(tallest, tab.getPreferredSize().height);
+            }
+            return new Dimension(size.width, size.height - tallest + selected.getPreferredSize().height);
+        }
+    };
 
-    private final JTextField regName = new JTextField(20);
-    private final JTextField regUsername = new JTextField(20);
-    private final JPasswordField regPassword = new JPasswordField(20);
-    private final JPasswordField regConfirm = new JPasswordField(20);
+    private final JTextField loginUsername = new JTextField(FIELD_COLUMNS);
+    private final JPasswordField loginPassword = new JPasswordField(FIELD_COLUMNS);
+
+    private final JTextField regName = new JTextField(FIELD_COLUMNS);
+    private final JTextField regUsername = new JTextField(FIELD_COLUMNS);
+    private final JPasswordField regPassword = new JPasswordField(FIELD_COLUMNS);
+    private final JPasswordField regConfirm = new JPasswordField(FIELD_COLUMNS);
 
     public LoginScreen(QuizAppFrame app) {
         super(app);
 
-        add(UiStyle.header(new JLabel("Java Quiz Application"),
-                new JLabel("Log in or create an account to start a quiz")), java.awt.BorderLayout.NORTH);
+        add(UiStyle.pageHeader(new JLabel("Java quiz application"),
+                new JLabel("Log in or create an account to start a quiz")), BorderLayout.NORTH);
 
-        tabs.setFont(UiStyle.BODY_FONT);
-        tabs.addTab("Login", buildLoginForm());
+        tabs.addTab("Log in", buildLoginForm());
         tabs.addTab("Register", buildRegisterForm());
+        tabs.addChangeListener(e -> tabs.revalidate());
 
-        JPanel center = new JPanel(new GridBagLayout());
-        center.setOpaque(false);
-        center.add(tabs);
-        add(center, java.awt.BorderLayout.CENTER);
+        // Purrimer's Tabs are one box: the tab strip and its panel inside a card
+        tabs.setOpaque(false);
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_AREA_INSETS, new Insets(8, 8, 0, 8));
+        CardPanel card = new CardPanel();
+        card.setContent(tabs, 0);
+
+        // Centred horizontally near the top; FlowLayout keeps the form at its preferred size.
+        // On a short window the area scrolls instead of squeezing the form.
+        JPanel center = UiStyle.transparent(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        center.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
+        center.add(card);
+        add(UiStyle.scrollable(center), BorderLayout.CENTER);
     }
 
     @Override
@@ -61,7 +92,7 @@ public class LoginScreen extends BaseScreen {
     }
 
     private JPanel buildLoginForm() {
-        JButton loginButton = UiStyle.button("Login");
+        JButton loginButton = UiStyle.primaryButton("Log in");
         loginButton.addActionListener(e -> login());
         loginPassword.addActionListener(e -> login());   // Enter key
         loginUsername.addActionListener(e -> loginPassword.requestFocusInWindow());
@@ -73,7 +104,7 @@ public class LoginScreen extends BaseScreen {
     }
 
     private JPanel buildRegisterForm() {
-        JButton registerButton = UiStyle.button("Create account");
+        JButton registerButton = UiStyle.primaryButton("Create account");
         registerButton.addActionListener(e -> register());
         regConfirm.addActionListener(e -> register());
 
@@ -83,34 +114,37 @@ public class LoginScreen extends BaseScreen {
                 registerButton);
     }
 
+    /** Labels above their fields, then the form's button on the right. */
     private static JPanel form(String[] labels, JComponent[] fields, JButton submit) {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 28, 20, 28));
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 24, 20, 24));
 
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(6, 6, 6, 6);
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.WEST;
 
+        int row = 0;
         for (int i = 0; i < labels.length; i++) {
-            JLabel label = new JLabel(labels[i] + ":");
-            label.setFont(UiStyle.BODY_FONT);
-            fields[i].setFont(UiStyle.BODY_FONT);
+            JLabel label = UiStyle.label(labels[i], PurrimerFonts.bodyMediumStrong(), null);
+            label.setLabelFor(fields[i]);
 
-            c.gridx = 0;
-            c.gridy = i;
-            c.fill = GridBagConstraints.NONE;
+            c.gridy = row++;
+            c.insets = new Insets(i == 0 ? 0 : 12, 0, 6, 0);
             panel.add(label, c);
 
-            c.gridx = 1;
-            c.fill = GridBagConstraints.HORIZONTAL;
+            c.gridy = row++;
+            c.insets = new Insets(0, 0, 0, 0);
             panel.add(fields[i], c);
         }
 
-        c.gridx = 1;
-        c.gridy = labels.length;
+        // The button row takes any extra height, so a shorter form stays at the top of its tab
+        c.gridy = row;
         c.fill = GridBagConstraints.NONE;
-        c.anchor = GridBagConstraints.EAST;
-        c.insets = new Insets(16, 6, 6, 6);
+        c.anchor = GridBagConstraints.NORTHEAST;
+        c.weighty = 1;
+        c.insets = new Insets(20, 0, 0, 0);
         panel.add(submit, c);
         return panel;
     }
@@ -121,7 +155,7 @@ public class LoginScreen extends BaseScreen {
         String password = new String(passwordChars);
         Arrays.fill(passwordChars, '\0');
 
-        Optional<Optional<User>> outcome = callSafely("Login",
+        Optional<Optional<User>> outcome = callSafely("Logging in",
                 () -> context().getAuthService().login(username, password));
 
         outcome.ifPresent(user -> {
@@ -129,7 +163,8 @@ public class LoginScreen extends BaseScreen {
                 context().setCurrentUser(user.get());
                 app.showMainMenu();
             } else {
-                showError("Login failed", "Invalid username or password.");
+                showError("We couldn't log you in",
+                        "That username and password don't match. Check them and try again.");
                 loginPassword.setText("");
                 loginPassword.requestFocusInWindow();
             }
@@ -141,15 +176,15 @@ public class LoginScreen extends BaseScreen {
         String confirm = new String(regConfirm.getPassword());
 
         if (!password.equals(confirm)) {
-            showError("Registration failed", "The two passwords do not match.");
+            showError("Check what you entered", "The two passwords don't match. Type them again.");
             return;
         }
 
-        callSafely("Registration",
+        callSafely("Creating your account",
                 () -> context().getAuthService().register(regName.getText(), regUsername.getText(), password))
                 .ifPresent(user -> {
-                    showInfo("Registration successful",
-                            "Account created for " + user.getName() + ".\nYou can now log in.");
+                    showInfo("Account created",
+                            "We created an account for " + user.getName() + ". You can log in now.");
                     clearRegisterForm();
                     loginUsername.setText(user.getUsername());
                     loginPassword.setText("");
