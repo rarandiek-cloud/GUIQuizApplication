@@ -6,7 +6,7 @@ The question bank has 50 MCQs, 10 in each of five topics: Arrays, Loops, Conditi
 
 ## Requirements
 
-- JDK 21 or newer
+- JDK 17 or newer
 - Maven (IntelliJ IDEA ships with one)
 - A running MySQL server (8.x or newer)
 
