@@ -41,11 +41,11 @@ If the external CSV file is missing, the copy bundled in the jar is used instead
 
 ## How to use
 
-1. **Register** an account on the *Register* tab, then **log in**.
+1. **Register** an account on the *Register* tab, then **log in** on the *Log in* tab.
 2. Pick one of the five topics in the **main menu**.
 3. Answer the questions one at a time. **Previous** and **Next** move between questions, and your earlier answers are kept.
-4. Press **Submit** on the last question. Unanswered questions count as wrong, and you're asked to confirm first.
-5. The **result screen** shows:
+4. Press **Submit** on the last question (it replaces **Next** there). Unanswered questions count as wrong, and you're asked to confirm first.
+5. The **result screen** shows your score, percentage, correct and wrong answers as tiles, next to the result block:
    ```
    Quiz Completed!
    Topic: Loops
@@ -54,10 +54,12 @@ If the external CSV file is missing, the copy bundled in the jar is used instead
    Wrong Answers: 2
    Final Score: 8 / 10
    ```
-   It also shows the percentage. The result is saved in `QuizResults`.
-6. **Export Report** writes a text report with the result and your full history to `reports/`.
-7. **My Results** shows all your previous attempts.
-8. **Logout** goes back to the login screen. **Exit** closes the database connection and quits.
+   The result is saved in `QuizResults`.
+6. **Export report** writes a text report with the result and your full history to `reports/`.
+7. **My results** shows all your previous attempts.
+8. **Log out** goes back to the login screen. **Exit** closes the database connection and quits.
+
+Every screen has a **Use dark theme** / **Use light theme** button at the top right. The app remembers your choice.
 
 ## Project structure
 
@@ -71,8 +73,18 @@ src/main/java/com/quizapp
 ├── dao/                    Repository<T,ID>, AbstractDao<T,ID>, RowMapper<R>, UserDao, QuestionDao, QuizResultDao
 ├── service/                AuthService, PasswordHasher, QuestionImporter, QuizSession, ReportExporter, TxtReportExporter
 ├── util/                   CSVReader, QuestionNavigator<T>, CollectionUtils, ResultFormatter
-└── gui/                    QuizAppFrame, BaseScreen, LoginScreen, MainMenuScreen, QuizScreen, ResultScreen, HistoryScreen
+└── gui/                    QuizAppFrame, BaseScreen, LoginScreen, MainMenuScreen, QuizScreen, ResultScreen, HistoryScreen,
+                            CardPanel, Dialogs, ThemeToggleButton, UiStyle
+    └── theme/              PurrimerTheme, PurrimerFonts, PurrimerBlancLaf, PurrimerNoirLaf
 ```
+
+## Look and feel
+
+The GUI follows the **Purrimer** design system. It is built on [FlatLaf](https://www.formdev.com/flatlaf/), which Maven downloads with the other dependencies.
+
+- **Themes.** Blanc (ink on paper) is the default, and Noir is its dark twin. Each theme's colours are in `src/main/resources/com/quizapp/gui/theme/PurrimerBlancLaf.properties` and `PurrimerNoirLaf.properties`. The shared `FlatLaf.properties` next to them maps those colours onto the Swing components, so no other file contains a colour value.
+- **Fonts.** Mona Sans for text, Quicksand for titles, Mona Sans Mono for the result block, and JetBrains Mono for figures. They are bundled under `src/main/resources/fonts/`, each with its SIL Open Font License (`OFL.txt`). Quicksand's authors publish no 600-weight static file, so titles use Quicksand Medium (500).
+- **Writing style.** Labels and titles use sentence case, and dialog buttons name what they do ("Submit anyway", "Keep answering") instead of Yes and No. Messages say what happened and what to do next.
 
 ## Where each requirement is met
 
@@ -82,7 +94,7 @@ src/main/java/com/quizapp
 | Login and registration screen | `gui/LoginScreen` |
 | Main menu with five topics and an Exit option | `gui/MainMenuScreen` (topics are loaded from the database) |
 | Questions shown one at a time, with Next / Previous | `gui/QuizScreen` + `util/QuestionNavigator<T>` |
-| Result screen (correct, wrong, percentage, score) | `gui/ResultScreen`, `util/ResultFormatter.summary()` |
+| Result screen (correct, wrong, percentage, score) | `gui/ResultScreen` (score tiles, and the result block from `util/ResultFormatter.summary()`, which also goes into the report) |
 | **Task 2 – JDBC database** | `db/DatabaseManager` (`connect()` / `close()`) |
 | `Users` table | `schema.sql`, `dao/UserDao.save()` (inserts new users) |
 | `QuizResults` table | `schema.sql`, `dao/QuizResultDao.save()` (saves completed results), `findByUserId()` |
