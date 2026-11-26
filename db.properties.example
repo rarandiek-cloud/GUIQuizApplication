@@ -1,0 +1,7 @@
+# Copy this file to db.properties (same folder) and fill in your MySQL settings.
+# db.properties is ignored by git so passwords are never committed.
+db.host=localhost
+db.port=3306
+db.name=quiz_app
+db.user=root
+db.password=change-me

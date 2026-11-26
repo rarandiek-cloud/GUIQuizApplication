@@ -37,3 +37,8 @@ build/
 
 ### Mac OS ###
 .DS_Store
+### Quiz application ###
+# local database credentials
+db.properties
+# exported quiz reports
+reports/
