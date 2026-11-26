@@ -1,7 +1,12 @@
-# Copy this file to db.properties (same folder) and fill in your MySQL settings.
+# The setup wizard writes this file for you on the first start (see README, "Where the settings are saved").
+# To set it up by hand instead, copy this file to db.properties in the folder you run the app from.
 # db.properties is ignored by git so passwords are never committed.
 db.host=localhost
 db.port=3306
 db.name=quiz_app
 db.user=root
 db.password=change-me
+# Optional: a question bank CSV of your own (default: the built-in question bank)
+#questions.file=C:\path\to\questions.csv
+# Optional: where exported reports go (default: reports/ in the working directory)
+#reports.dir=C:\Users\you\Documents\Java quiz reports

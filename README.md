@@ -4,40 +4,54 @@ A Java Swing quiz application with user registration and login. Users take topic
 
 The question bank has 50 MCQs, 10 in each of five topics: Arrays, Loops, Conditional Statements, Functions / Methods, and Object-Oriented Programming Basics.
 
-## Requirements
+## Before you run it
 
-- JDK 17 or newer
-- Maven (IntelliJ IDEA ships with one)
-- A running MySQL server (8.x or newer)
+The app needs two things on the computer. The setup wizard can't install either of them.
+
+- **Java 17 or newer.** To start the jar by double-clicking, `.jar` files must open with Java. Some Java installers only set that up if you pick the option during installation. Without it, Windows may open the jar as a zip file or do nothing. Run it from a terminal instead (see below).
+- **A running MySQL server (8.x or newer).** If you don't have one, start it with Docker or Podman:
+  ```
+  docker run -d --name quiz-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=change-me mysql:latest
+  ```
+
+To build the app, you also need **Maven**. IntelliJ IDEA ships with one.
 
 ## Setup
 
-1. **Start MySQL.** If you don't have MySQL installed, run it with Docker or Podman:
-   ```
-   docker run -d --name quiz-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=change-me mysql:latest
-   ```
-2. **Configure the connection.** Copy `db.properties.example` to `db.properties` in the project root and set your MySQL user and password. `db.properties` is git-ignored, so passwords are never committed.
-3. **Run the app.**
-   - **IntelliJ:** run `com.quizapp.Main`.
-   - **Maven:** `mvn compile exec:java`
-   - **Jar:** `mvn package`, then `java -jar target/GUIQuizApplication-1.0-SNAPSHOT.jar`
+1. **Build the jar:** `mvn package`. This creates `target/GUIQuizApplication-1.0-SNAPSHOT.jar`, which contains everything the app needs.
+2. **Start it.** Double-click the jar, or run `java -jar target/GUIQuizApplication-1.0-SNAPSHOT.jar`. From IntelliJ, run `com.quizapp.Main`; with Maven, run `mvn compile exec:java`.
+3. **Follow the setup wizard.** On the first start, the app opens a three-step wizard:
+   1. **Database:** the MySQL host, port, user name, password and database name. **Test connection** checks them without changing anything.
+   2. **Questions and reports:** the built-in question bank or a CSV file of your own, and the folder for exported reports.
+   3. **Review:** **Save and start** connects. Only if that works does it save the settings and go to the login screen.
 
-Always run it from the project root, so that `db.properties` and `data/` are found.
+When the wizard finishes, the app:
+- creates the database (`quiz_app` by default) and the tables `Users`, `Questions` and `QuizResults` (see `src/main/resources/schema.sql`);
+- imports the questions.
 
-On first start, the application:
-- creates the database `quiz_app` and the tables `Users`, `Questions` and `QuizResults` (see `src/main/resources/schema.sql`);
-- imports the questions from `data/Java_Quiz_Question_Bank.csv`.
+Restarting does not create duplicate questions. If the saved settings stop working, for example because MySQL isn't running, the startup message offers **Try again**, **Change settings** (which reopens the wizard) and **Exit**.
 
-Restarting does not create duplicate questions.
+### Where the settings are saved
+
+The settings are saved in a `db.properties` file. The app uses the first of these locations that applies:
+
+1. the file given with `--config <file>`;
+2. `db.properties` in the working directory, if there is one (`db.properties.example` shows the format, and git ignores `db.properties`);
+3. otherwise, the user's settings folder. The wizard saves there:
+   - Windows: `%APPDATA%\JavaQuizApp\db.properties`
+   - macOS: `~/Library/Application Support/Java Quiz App/db.properties`
+   - Linux: `~/.config/java-quiz-app/db.properties`
+
+The database password is stored in this file as plain text. On macOS and Linux, only your user account can read it.
 
 ### Command-line options
 
 ```
---csv <file>      question bank CSV  (default: data/Java_Quiz_Question_Bank.csv)
---config <file>   database settings  (default: db.properties)
+--csv <file>      question bank CSV  (overrides the one in the settings)
+--config <file>   settings file      (default: see "Where the settings are saved")
 ```
 
-If the external CSV file is missing, the copy bundled in the jar is used instead. If an argument is unknown, the app shows a warning and starts with the default settings.
+If the question bank file is missing, the copy bundled in the jar is used instead. If an argument is unknown, the app shows a warning and starts with the default settings.
 
 ## How to use
 
@@ -55,7 +69,7 @@ If the external CSV file is missing, the copy bundled in the jar is used instead
    Final Score: 8 / 10
    ```
    The result is saved in `QuizResults`.
-6. **Export report** writes a text report with the result and your full history to `reports/`.
+6. **Export report** writes a text report with the result and your full history to the reports folder chosen in the setup wizard (`reports/` in the working directory if none was chosen).
 7. **My results** shows all your previous attempts.
 8. **Log out** goes back to the login screen. **Exit** closes the database connection and quits.
 
@@ -67,14 +81,17 @@ Every screen has a **Use dark theme** / **Use light theme** button at the top ri
 src/main/java/com/quizapp
 ├── Main.java               entry point: parses arguments, starts the GUI
 ├── AppArguments.java       command-line argument parsing
+├── AppSettings.java        the settings file: database, question bank, reports folder (load/save)
+├── SettingsLocation.java   which settings file to use (--config, working directory, user settings folder)
 ├── AppContext.java         wires together the database, DAOs and services
 ├── model/                  Question, User, QuizResult
-├── db/                     DatabaseConfig (db.properties), DatabaseManager (connect/close, create DB and tables)
+├── db/                     DatabaseConfig, DatabaseManager (connect/close, create DB and tables),
+│                           ConnectionCheck (the wizard's Test connection)
 ├── dao/                    Repository<T,ID>, AbstractDao<T,ID>, RowMapper<R>, UserDao, QuestionDao, QuizResultDao
 ├── service/                AuthService, PasswordHasher, QuestionImporter, QuizSession, ReportExporter, TxtReportExporter
 ├── util/                   CSVReader, QuestionNavigator<T>, CollectionUtils, ResultFormatter
-└── gui/                    QuizAppFrame, BaseScreen, LoginScreen, MainMenuScreen, QuizScreen, ResultScreen, HistoryScreen,
-                            CardPanel, Dialogs, ThemeToggleButton, UiStyle
+└── gui/                    QuizAppFrame, BaseScreen, SetupScreen (the setup wizard), LoginScreen, MainMenuScreen,
+                            QuizScreen, ResultScreen, HistoryScreen, Banner, CardPanel, Dialogs, ThemeToggleButton, UiStyle
     └── theme/              PurrimerTheme, PurrimerFonts, PurrimerBlancLaf, PurrimerNoirLaf
 ```
 
@@ -113,8 +130,8 @@ The GUI follows the **Purrimer** design system. It is built on [FlatLaf](https:/
 |---|---|
 | `FileNotFoundException` | `CSVReader.loadQuestions()` throws it for a missing question file; `loadQuestionsWithFallback()` catches it and uses the bundled copy |
 | `IOException` | reading the CSV (bad rows include their line number), reading `schema.sql`, writing reports (`TxtReportExporter`) |
-| `SQLException` | every DAO method (`throws`); `QuestionImporter` rolls back on failure; the startup dialog offers Retry/Exit; `BaseScreen.callSafely()` shows an error dialog |
-| `NumberFormatException` | `DatabaseConfig.load()` when `db.port` is not a number |
+| `SQLException` | every DAO method (`throws`); `QuestionImporter` rolls back on failure; the startup dialog offers Try again / Change settings / Exit; the setup wizard reports connection errors in plain language (`ConnectionCheck.describe()`); `BaseScreen.callSafely()` shows an error dialog |
+| `NumberFormatException` | `DatabaseConfig.fromProperties()` (used by `DatabaseConfig.load()` and `AppSettings.load()`) when `db.port` is not a number |
 | `IllegalArgumentException` | invalid program arguments (`AppArguments.parse`), invalid question data (`Question` constructor), registration validation (`AuthService`) |
 
 Where each construct appears:

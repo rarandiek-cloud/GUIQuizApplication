@@ -1,6 +1,5 @@
 package com.quizapp.gui;
 
-import com.quizapp.AppContext;
 import com.quizapp.gui.theme.PurrimerFonts;
 import com.quizapp.gui.theme.PurrimerTheme;
 import com.quizapp.model.QuizResult;
@@ -134,7 +133,7 @@ public class ResultScreen extends BaseScreen {
         User user = context().getCurrentUser();
         callSafely("Exporting the report", () -> {
             List<QuizResult> history = context().getQuizResultDao().findByUserId(user.getUserId());
-            return context().getReportExporter().export(user, result, history, AppContext.REPORTS_DIR);
+            return context().getReportExporter().export(user, result, history, context().getReportsDir());
         }).ifPresent((Path file) ->
                 showInfo("Report exported", "We saved your report to:\n" + file.toAbsolutePath()));
     }

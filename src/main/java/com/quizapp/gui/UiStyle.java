@@ -10,7 +10,12 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JViewport;
+import javax.swing.Scrollable;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Rectangle;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.LayoutManager;
@@ -120,7 +125,7 @@ final class UiStyle {
      * The scroll bar only appears when it is needed.
      */
     static JScrollPane scrollable(JComponent content) {
-        JScrollPane scroller = new JScrollPane(content);
+        JScrollPane scroller = new JScrollPane(new FitWidthPanel(content));
         scroller.setBorder(BorderFactory.createEmptyBorder());
         scroller.setOpaque(false);
         scroller.getViewport().setOpaque(false);
@@ -128,10 +133,72 @@ final class UiStyle {
         return scroller;
     }
 
+    /**
+     * Text that wraps to the width it is given, for messages and long paths. Its preferred width
+     * is capped, so a long line never forces its container wider than the window.
+     */
+    static JTextArea wrappingText(String text, Font font) {
+        JTextArea area = new JTextArea(text) {
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension size = super.getPreferredSize();
+                return new Dimension(Math.min(size.width, 240), size.height);
+            }
+        };
+        area.setFont(font);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setEditable(false);
+        area.setFocusable(false);
+        area.setOpaque(false);
+        area.setBorder(BorderFactory.createEmptyBorder());
+        return area;
+    }
+
     /** A panel that lets its parent's background show through. */
     static JPanel transparent(LayoutManager layout) {
         JPanel panel = layout != null ? new JPanel(layout) : new JPanel();
         panel.setOpaque(false);
         return panel;
+    }
+
+    /**
+     * Holds scrolling content. It takes the viewport's width whenever the content fits, so text
+     * wraps to the window and only a too-narrow window scrolls sideways.
+     */
+    private static final class FitWidthPanel extends JPanel implements Scrollable {
+
+        FitWidthPanel(JComponent content) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(content);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return Math.max(16, visible.height - 32);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return getParent() instanceof JViewport viewport
+                    && viewport.getWidth() >= getPreferredSize().width;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport viewport
+                    && viewport.getHeight() >= getPreferredSize().height;
+        }
     }
 }

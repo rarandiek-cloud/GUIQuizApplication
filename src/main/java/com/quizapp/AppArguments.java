@@ -1,17 +1,18 @@
 package com.quizapp;
 
-import com.quizapp.db.DatabaseConfig;
-import com.quizapp.util.CSVReader;
-
 import java.nio.file.Path;
 
 /**
- * Command-line arguments of the application.
+ * Command-line arguments of the application. Both are optional; without them the app finds
+ * its settings by itself (see {@link SettingsLocation}) and opens the setup wizard if there are none.
  *
  * <pre>
- *   --csv &lt;file&gt;      question bank CSV  (default data/Java_Quiz_Question_Bank.csv)
- *   --config &lt;file&gt;   database settings  (default db.properties)
+ *   --csv &lt;file&gt;      question bank CSV  (overrides the one in the settings)
+ *   --config &lt;file&gt;   settings file      (default: see SettingsLocation)
  * </pre>
+ *
+ * @param csvFile    the question bank given on the command line, or null
+ * @param configFile the settings file given on the command line, or null
  */
 public record AppArguments(Path csvFile, Path configFile) {
 
@@ -19,15 +20,15 @@ public record AppArguments(Path csvFile, Path configFile) {
             "Usage: java -jar GUIQuizApplication.jar [--csv <questions.csv>] [--config <db.properties>]";
 
     public static AppArguments defaults() {
-        return new AppArguments(CSVReader.DEFAULT_EXTERNAL_FILE, DatabaseConfig.DEFAULT_FILE);
+        return new AppArguments(null, null);
     }
 
     /**
      * @throws IllegalArgumentException if an argument is unknown or a value is missing
      */
     public static AppArguments parse(String[] args) {
-        Path csv = CSVReader.DEFAULT_EXTERNAL_FILE;
-        Path config = DatabaseConfig.DEFAULT_FILE;
+        Path csv = null;
+        Path config = null;
 
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];

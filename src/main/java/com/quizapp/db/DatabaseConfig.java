@@ -8,12 +8,10 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Database connection settings, read from {@code db.properties}
- * in the working directory (see {@code db.properties.example}).
+ * Database connection settings, read from the settings file ({@code db.properties},
+ * see {@code db.properties.example} and {@link com.quizapp.SettingsLocation}).
  */
 public class DatabaseConfig {
-
-    public static final Path DEFAULT_FILE = Path.of("db.properties");
 
     private final String host;
     private final int port;
@@ -22,11 +20,11 @@ public class DatabaseConfig {
     private final String password;
 
     public DatabaseConfig(String host, int port, String database, String user, String password) {
-        if (port < 1 || port > 65535) {
+        if (!isValidPort(port)) {
             throw new IllegalArgumentException("Database port must be between 1 and 65535 but was " + port);
         }
         // The database name is used directly in CREATE DATABASE, so only allow safe identifiers.
-        if (database == null || !database.matches("[A-Za-z0-9_]+")) {
+        if (!isValidDatabaseName(database)) {
             throw new IllegalArgumentException(
                     "Database name may only contain letters, digits and underscores: " + database);
         }
@@ -53,14 +51,23 @@ public class DatabaseConfig {
             System.err.println("[DatabaseConfig] " + file.toAbsolutePath()
                     + " not found - using default connection settings.");
         }
+        return fromProperties(props, file);
+    }
 
+    /**
+     * Reads the settings from already loaded properties. Missing keys use the defaults.
+     *
+     * @param source where the properties came from, for error messages
+     * @throws IllegalArgumentException if a value is invalid (e.g. a non-numeric port)
+     */
+    public static DatabaseConfig fromProperties(Properties props, Path source) {
         String portText = props.getProperty("db.port", "3306").trim();
         int port;
         try {
             port = Integer.parseInt(portText);
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(
-                    "Invalid db.port '" + portText + "' in " + file + " - it must be a number.", e);
+                    "Invalid db.port '" + portText + "' in " + source + " - it must be a number.", e);
         }
 
         return new DatabaseConfig(
@@ -69,6 +76,19 @@ public class DatabaseConfig {
                 props.getProperty("db.name", "quiz_app").trim(),
                 props.getProperty("db.user", "root").trim(),
                 props.getProperty("db.password", ""));
+    }
+
+    /** @return true if the port is between 1 and 65535 */
+    public static boolean isValidPort(int port) {
+        return port >= 1 && port <= 65535;
+    }
+
+    /**
+     * The database name is used directly in CREATE DATABASE, so only letters, digits and
+     * underscores are allowed.
+     */
+    public static boolean isValidDatabaseName(String name) {
+        return name != null && name.matches("[A-Za-z0-9_]+");
     }
 
     /** URL of the MySQL server without selecting a database. */
