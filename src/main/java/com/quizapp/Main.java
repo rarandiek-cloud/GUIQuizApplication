@@ -1,53 +1,49 @@
-
 package com.quizapp;
 
-import com.quizapp.model.Question;
-import com.quizapp.util.CSVReader;
+import com.quizapp.gui.QuizAppFrame;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.LinkedHashMap;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
 
+/**
+ * Entry point of the Java Quiz Application.
+ */
 public class Main {
 
     public static void main(String[] args) {
+        AppArguments arguments;
+        String argumentError = null;
 
         try {
-            // Load all questions from the CSV file
-            List<Question> questions = CSVReader.loadQuestions();
+            arguments = AppArguments.parse(args);
+        } catch (IllegalArgumentException e) {
+            // Invalid arguments: tell the user and continue with the defaults
+            argumentError = e.getMessage() + "\n" + AppArguments.USAGE + "\n\nStarting with default settings.";
+            System.err.println(argumentError);
+            arguments = AppArguments.defaults();
+        }
 
-            // Store the number of questions for each topic
-            Map<String, Integer> topicCounts = new LinkedHashMap<>();
+        AppContext context = new AppContext(arguments);
+        String startupWarning = argumentError;
 
-            // Count questions belonging to each topic
-            for (Question question : questions) {
-
-                String topic = question.getTopic();
-
-                topicCounts.put(
-                        topic,
-                        topicCounts.getOrDefault(topic, 0) + 1
-                );
+        SwingUtilities.invokeLater(() -> {
+            setLookAndFeel();
+            if (startupWarning != null) {
+                JOptionPane.showMessageDialog(null, startupWarning, "Invalid arguments",
+                        JOptionPane.WARNING_MESSAGE);
             }
+            new QuizAppFrame(context).start();
+        });
+    }
 
-            // Display the results
-            System.out.println("JAVA QUIZ APPLICATION");
-            System.out.println("---------------------");
-
-            for (String topic : topicCounts.keySet()) {
-                System.out.println(
-                        topic + ": " + topicCounts.get(topic) + " questions"
-                );
-            }
-
-            System.out.println("---------------------");
-            System.out.println("Total questions: " + questions.size());
-
-        } catch (IOException e) {
-            System.out.println(
-                    "Error loading questions: " + e.getMessage()
-            );
+    private static void setLookAndFeel() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (ClassNotFoundException | InstantiationException | IllegalAccessException
+                 | UnsupportedLookAndFeelException e) {
+            System.err.println("Could not apply system look and feel: " + e.getMessage());
         }
     }
 }

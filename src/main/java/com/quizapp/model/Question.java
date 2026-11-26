@@ -1,19 +1,23 @@
-
 package com.quizapp.model;
 
+import java.util.List;
+
+/**
+ * A single multiple-choice question with four options (A-D).
+ */
 public class Question {
 
     // Attributes
-    private int questionId;
-    private String topic;
-    private String questionText;
+    private final int questionId;
+    private final String topic;
+    private final String questionText;
 
-    private String optionA;
-    private String optionB;
-    private String optionC;
-    private String optionD;
+    private final String optionA;
+    private final String optionB;
+    private final String optionC;
+    private final String optionD;
 
-    private char correctAnswer;
+    private final char correctAnswer;
 
     // Constructor
     public Question(int questionId, String topic,
@@ -21,6 +25,19 @@ public class Question {
                     String optionA, String optionB,
                     String optionC, String optionD,
                     char correctAnswer) {
+
+        if (topic == null || topic.isBlank()) {
+            throw new IllegalArgumentException("Question topic must not be empty");
+        }
+        if (questionText == null || questionText.isBlank()) {
+            throw new IllegalArgumentException("Question text must not be empty");
+        }
+
+        char answer = Character.toUpperCase(correctAnswer);
+        if (answer < 'A' || answer > 'D') {
+            throw new IllegalArgumentException(
+                    "Correct answer must be A, B, C or D but was '" + correctAnswer + "'");
+        }
 
         this.questionId = questionId;
         this.topic = topic;
@@ -31,7 +48,21 @@ public class Question {
         this.optionC = optionC;
         this.optionD = optionD;
 
-        this.correctAnswer = Character.toUpperCase(correctAnswer);
+        this.correctAnswer = answer;
+    }
+
+    /**
+     * Compares the user's selected option with the correct answer.
+     */
+    public boolean isCorrect(char selectedOption) {
+        return Character.toUpperCase(selectedOption) == correctAnswer;
+    }
+
+    /**
+     * @return the four options in order A, B, C, D
+     */
+    public List<String> getOptions() {
+        return List.of(optionA, optionB, optionC, optionD);
     }
 
     // Getters
