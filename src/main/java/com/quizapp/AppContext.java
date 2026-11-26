@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.function.Consumer;
 
 /**
  * Holds the application's shared objects (database, DAOs, services)
@@ -87,8 +88,19 @@ public class AppContext {
      * check its settings before saving them.
      */
     public void start(AppSettings newSettings) throws IOException, SQLException {
+        start(newSettings, null);
+    }
+
+    /**
+     * Like {@link #start(AppSettings)}, reporting each stage ("Connecting to MySQL at …") to
+     * {@code status} so a splash screen or the setup wizard can show it.
+     *
+     * @param status receives a short message before each stage, or null
+     */
+    public void start(AppSettings newSettings, Consumer<String> status) throws IOException, SQLException {
         settings = newSettings;
         DatabaseConfig config = settings.database();
+        report(status, "Connecting to MySQL at " + config.getHost() + ":" + config.getPort() + "…");
 
         close();
         databaseManager = new DatabaseManager(config);
@@ -99,8 +111,15 @@ public class AppContext {
         quizResultDao = new QuizResultDao(databaseManager);
         authService = new AuthService(userDao);
 
+        report(status, "Loading the questions…");
         new QuestionImporter(databaseManager, questionDao).importQuestions(
                 arguments.csvFile() != null ? arguments.csvFile() : settings.questionFileOrDefault());
+    }
+
+    private static void report(Consumer<String> status, String message) {
+        if (status != null) {
+            status.accept(message);
+        }
     }
 
     /** Closes the database connection. */

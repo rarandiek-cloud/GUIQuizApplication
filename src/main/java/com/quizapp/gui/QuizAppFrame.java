@@ -1,6 +1,7 @@
 package com.quizapp.gui;
 
 import com.quizapp.AppContext;
+import com.quizapp.AppSettings;
 import com.quizapp.db.ConnectionCheck;
 import com.quizapp.model.QuizResult;
 import com.quizapp.service.QuizSession;
@@ -9,20 +10,27 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
 import java.awt.CardLayout;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 /**
  * The main application window. Screens are swapped with a {@link CardLayout}.
  */
 public class QuizAppFrame extends JFrame {
+
+    /** The shortest time the splash screen stays up, so a fast start doesn't just flicker. */
+    private static final int MIN_SPLASH_MILLIS = 700;
 
     private final AppContext context;
     private final CardLayout cards = new CardLayout();
@@ -35,8 +43,6 @@ public class QuizAppFrame extends JFrame {
     private final ResultScreen resultScreen;
     private final HistoryScreen historyScreen;
     private final SetupScreen setupScreen;
-    /** Set by connectToDatabase(): whether the last failure was an invalid settings file. */
-    private boolean settingsInvalid;
 
     public QuizAppFrame(AppContext context) {
         super("Java quiz application");
@@ -71,61 +77,106 @@ public class QuizAppFrame extends JFrame {
     }
 
     /**
-     * Shows the setup wizard if there are no settings yet. Otherwise connects to the database
-     * and shows the login screen; if that fails, the user may try again, change the settings
-     * in the wizard, or exit.
+     * Shows the setup wizard if there are no settings yet. Otherwise shows a splash screen while
+     * it connects to the database, then the login screen. If connecting fails, the user may try
+     * again, change the settings in the wizard, or exit.
      */
     public void start() {
         if (!context.hasSettings()) {
             openSetup();
             return;
         }
-        while (true) {
-            String problem = connectToDatabase();
-            if (problem == null) {
-                setVisible(true);
-                showScreen(loginScreen);
-                return;
+        connectWithSplash();
+    }
+
+    /** What went wrong while starting, and whether the settings file itself is the problem. */
+    private record StartupProblem(String message, boolean settingsInvalid) {
+    }
+
+    /** Connects on a background thread, so the splash screen stays responsive meanwhile. */
+    private void connectWithSplash() {
+        SplashWindow splash = new SplashWindow();
+        splash.setMessage("Starting…");
+        splash.setVisible(true);
+        long shownAt = System.currentTimeMillis();
+
+        new SwingWorker<StartupProblem, String>() {
+            @Override
+            protected StartupProblem doInBackground() {
+                return connectToDatabase(this::publish);
             }
-            System.err.println("[Startup] " + problem);
-            // Trying again can't fix an invalid settings file, so then Change settings is the main action
-            JButton changeSettings = settingsInvalid
-                    ? UiStyle.primaryButton("Change settings") : UiStyle.button("Change settings");
-            JButton tryAgain = settingsInvalid ? UiStyle.button("Try again") : UiStyle.primaryButton("Try again");
-            int choice = Dialogs.choose(null, "We couldn't start the app", problem, JOptionPane.ERROR_MESSAGE,
-                    settingsInvalid ? 1 : 2, UiStyle.button("Exit"), changeSettings, tryAgain);
-            if (choice == 1) {
-                openSetup();
-                return;
+
+            @Override
+            protected void process(List<String> messages) {
+                splash.setMessage(messages.get(messages.size() - 1));
             }
-            if (choice != 2) {
-                exitApplication(false);
-                return;
+
+            @Override
+            protected void done() {
+                StartupProblem problem;
+                try {
+                    problem = get();
+                } catch (InterruptedException | ExecutionException e) {
+                    problem = new StartupProblem("Something unexpected went wrong.\n\nDetails: " + e, false);
+                }
+                StartupProblem result = problem;
+                // Keep the splash up briefly even on a fast start, so it doesn't just flicker
+                int remaining = (int) Math.max(0, MIN_SPLASH_MILLIS - (System.currentTimeMillis() - shownAt));
+                Timer timer = new Timer(remaining, e -> {
+                    splash.dispose();
+                    if (result == null) {
+                        setVisible(true);
+                        showScreen(loginScreen);
+                    } else {
+                        handleStartupProblem(result);
+                    }
+                });
+                timer.setRepeats(false);
+                timer.start();
             }
+        }.execute();
+    }
+
+    private void handleStartupProblem(StartupProblem problem) {
+        System.err.println("[Startup] " + problem.message());
+        // Trying again can't fix an invalid settings file, so then Change settings is the main action
+        boolean invalid = problem.settingsInvalid();
+        JButton changeSettings = invalid ? UiStyle.primaryButton("Change settings") : UiStyle.button("Change settings");
+        JButton tryAgain = invalid ? UiStyle.button("Try again") : UiStyle.primaryButton("Try again");
+        int choice = Dialogs.choose(null, "We couldn't start the app", problem.message(), JOptionPane.ERROR_MESSAGE,
+                invalid ? 1 : 2, UiStyle.button("Exit"), changeSettings, tryAgain);
+        if (choice == 2) {
+            connectWithSplash();
+        } else if (choice == 1) {
+            openSetup();
+        } else {
+            exitApplication(false);
         }
     }
 
-    /** @return null if the app connected, otherwise what went wrong */
-    private String connectToDatabase() {
-        String problem;
-        settingsInvalid = false;
+    /**
+     * Runs on a background thread.
+     *
+     * @param status receives a short message before each stage
+     * @return null if the app connected, otherwise what went wrong
+     */
+    private StartupProblem connectToDatabase(Consumer<String> status) {
+        String message;
+        boolean invalid = false;
         try {
-            setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-            context.start();
+            context.start(AppSettings.load(context.getSettingsFile()), status);
             return null;
         } catch (SQLException e) {
-            problem = ConnectionCheck.describe(e, context.settingsOrDefaults().database())
+            message = ConnectionCheck.describe(e, context.settingsOrDefaults().database())
                     + " If the settings are wrong, choose Change settings.";
         } catch (IOException e) {
-            problem = "We couldn't read a file the app needs.\n\nDetails: " + e.getMessage();
+            message = "We couldn't read a file the app needs.\n\nDetails: " + e.getMessage();
         } catch (IllegalArgumentException e) {
-            settingsInvalid = true;
-            problem = "The settings file isn't valid. Choose Change settings to fix it.\n\nDetails: "
+            invalid = true;
+            message = "The settings file isn't valid. Choose Change settings to fix it.\n\nDetails: "
                     + e.getMessage();
-        } finally {
-            setCursor(Cursor.getDefaultCursor());
         }
-        return problem + "\n\nSettings file: " + context.getSettingsFile();
+        return new StartupProblem(message + "\n\nSettings file: " + context.getSettingsFile(), invalid);
     }
 
     /** Opens the setup wizard, filled in with the saved settings or the defaults. */

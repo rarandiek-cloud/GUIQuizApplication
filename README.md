@@ -29,7 +29,7 @@ When the wizard finishes, the app:
 - creates the database (`quiz_app` by default) and the tables `Users`, `Questions` and `QuizResults` (see `src/main/resources/schema.sql`);
 - imports the questions.
 
-Restarting does not create duplicate questions. If the saved settings stop working, for example because MySQL isn't running, the startup message offers **Try again**, **Change settings** (which reopens the wizard) and **Exit**.
+On later starts, a splash screen shows what the app is doing ("Connecting to MySQL at localhost:3306…", "Loading the questions…") until the login screen opens. Restarting does not create duplicate questions. If the saved settings stop working, for example because MySQL isn't running, the startup message offers **Try again**, **Change settings** (which reopens the wizard) and **Exit**.
 
 ### Where the settings are saved
 
@@ -91,7 +91,8 @@ src/main/java/com/quizapp
 ├── service/                AuthService, PasswordHasher, QuestionImporter, QuizSession, ReportExporter, TxtReportExporter
 ├── util/                   CSVReader, QuestionNavigator<T>, CollectionUtils, ResultFormatter
 └── gui/                    QuizAppFrame, BaseScreen, SetupScreen (the setup wizard), LoginScreen, MainMenuScreen,
-                            QuizScreen, ResultScreen, HistoryScreen, Banner, CardPanel, Dialogs, ThemeToggleButton, UiStyle
+                            QuizScreen, ResultScreen, HistoryScreen, SplashWindow, Banner, CardPanel, Dialogs,
+                            ThemeToggleButton, UiStyle
     └── theme/              PurrimerTheme, PurrimerFonts, PurrimerBlancLaf, PurrimerNoirLaf
 ```
 

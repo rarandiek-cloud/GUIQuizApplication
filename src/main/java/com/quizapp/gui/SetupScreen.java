@@ -43,6 +43,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 /**
@@ -477,12 +478,18 @@ public class SetupScreen extends BaseScreen {
                 "We're connecting to MySQL, setting up the database and loading the questions.");
         update();
 
-        new SwingWorker<Void, Void>() {
+        new SwingWorker<Void, String>() {
             @Override
             protected Void doInBackground() throws IOException, SQLException {
-                context().start(settings);
+                context().start(settings, this::publish);
+                publish("Saving your settings…");
                 context().saveSettings(settings);
                 return null;
+            }
+
+            @Override
+            protected void process(List<String> messages) {
+                finishBanner.show(Banner.Kind.INFO, "Starting", messages.get(messages.size() - 1));
             }
 
             @Override
