@@ -22,9 +22,8 @@ public record AppArguments(Path csvFile, Path configFile) {
         return new AppArguments(CSVReader.DEFAULT_EXTERNAL_FILE, DatabaseConfig.DEFAULT_FILE);
     }
 
-    /**
-     * @throws IllegalArgumentException if an argument is unknown or a value is missing
-     */
+    //@throws IllegalArgumentException if an argument is unknown or a value is missing
+
     public static AppArguments parse(String[] args) {
         Path csv = CSVReader.DEFAULT_EXTERNAL_FILE;
         Path config = DatabaseConfig.DEFAULT_FILE;

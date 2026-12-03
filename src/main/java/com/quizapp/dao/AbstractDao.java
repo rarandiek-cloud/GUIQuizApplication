@@ -11,13 +11,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Base class for all DAOs. Holds the shared JDBC code so that each subclass
- * only needs to describe its table and how to map a row to an object.
- *
- * @param <T>  entity type
- * @param <ID> primary key type
- */
+//Base class for all DAOs. Holds the shared JDBC code so that each subclass
+// only needs to describe its table and how to map a row to an object.
+
+//@param <T>  entity type
+//@param <ID> primary key type
+
 public abstract class AbstractDao<T, ID> implements Repository<T, ID> {
 
     private final DatabaseManager databaseManager;
@@ -26,13 +25,13 @@ public abstract class AbstractDao<T, ID> implements Repository<T, ID> {
         this.databaseManager = databaseManager;
     }
 
-    /** @return the table this DAO works with */
+    // @return the table this DAO works with
     protected abstract String tableName();
 
-    /** @return the primary key column of {@link #tableName()} */
+    // @return the primary key column of {@link #tableName()}
     protected abstract String idColumn();
 
-    /** Converts the current row into an entity. */
+    //Converts the current row into an entity.
     protected abstract T mapRow(ResultSet rs) throws SQLException;
 
     protected Connection connection() throws SQLException {
@@ -49,9 +48,8 @@ public abstract class AbstractDao<T, ID> implements Repository<T, ID> {
         return query("SELECT * FROM " + tableName() + " ORDER BY " + idColumn(), this::mapRow);
     }
 
-    /**
-     * Generic method: runs a SELECT and maps every row with the given mapper.
-     */
+    //Generic method: runs a SELECT and maps every row with the given mapper.
+
     protected <R> List<R> query(String sql, RowMapper<R> mapper, Object... params) throws SQLException {
         try (PreparedStatement ps = connection().prepareStatement(sql)) {
             bind(ps, params);
@@ -65,17 +63,15 @@ public abstract class AbstractDao<T, ID> implements Repository<T, ID> {
         }
     }
 
-    /**
-     * Generic method: runs a SELECT that should return at most one row.
-     */
+    //Generic method: runs a SELECT that should return at most one row.
+
     protected <R> Optional<R> queryOne(String sql, RowMapper<R> mapper, Object... params) throws SQLException {
         List<R> rows = query(sql, mapper, params);
         return rows.isEmpty() ? Optional.empty() : Optional.of(rows.get(0));
     }
 
-    /**
-     * Runs an INSERT and returns the auto-generated key.
-     */
+    //Runs an INSERT and returns the auto-generated key.
+
     protected int insertAndReturnKey(String sql, Object... params) throws SQLException {
         try (PreparedStatement ps = connection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bind(ps, params);

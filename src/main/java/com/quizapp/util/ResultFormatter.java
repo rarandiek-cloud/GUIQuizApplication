@@ -5,9 +5,8 @@ import com.quizapp.model.QuizResult;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/**
- * Formats quiz results for the result screen and the exported report.
- */
+//Formats quiz results for the result screen and the exported report.
+
 public final class ResultFormatter {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -15,9 +14,8 @@ public final class ResultFormatter {
     private ResultFormatter() {
     }
 
-    /**
-     * The result block in the format required by the project brief.
-     */
+    //The result block in the format required by the project brief.
+
     public static String summary(QuizResult r) {
         return "Quiz Completed!\n"
                 + "Topic: " + r.getTopicName() + "\n"

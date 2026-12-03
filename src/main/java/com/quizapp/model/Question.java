@@ -2,9 +2,6 @@ package com.quizapp.model;
 
 import java.util.List;
 
-/**
- * A single multiple-choice question with four options (A-D).
- */
 public class Question {
 
     // Attributes
@@ -51,16 +48,14 @@ public class Question {
         this.correctAnswer = answer;
     }
 
-    /**
-     * Compares the user's selected option with the correct answer.
-     */
+    //Compares the user's selected option with the correct answer.
+
     public boolean isCorrect(char selectedOption) {
         return Character.toUpperCase(selectedOption) == correctAnswer;
     }
 
-    /**
-     * @return the four options in order A, B, C, D
-     */
+    //@return the four options in order A, B, C, D
+
     public List<String> getOptions() {
         return List.of(optionA, optionB, optionC, optionD);
     }

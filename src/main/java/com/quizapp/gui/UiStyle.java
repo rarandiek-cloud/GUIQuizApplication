@@ -14,10 +14,20 @@ import java.awt.Font;
  */
 final class UiStyle {
 
-    static final Color HEADER_BG = new Color(0x1F, 0x4E, 0x79);
-    static final Color HEADER_FG = Color.WHITE;
-    static final Color HEADER_SUB_FG = new Color(0xD6, 0xE4, 0xF0);
-    static final Color BACKGROUND = new Color(0xF4, 0xF6, 0xF9);
+
+    static final Color HEADER_BG = new Color(0x49, 0x35, 0x2A);
+    static final Color HEADER_FG = new Color(0xFF, 0xFD, 0xF9);
+    static final Color HEADER_SUB_FG = new Color(0xE8, 0xD5, 0xC0);
+    static final Color BACKGROUND = new Color(0xF5, 0xEB, 0xDD);
+    static final Color CARD_BG = new Color(0xFF, 0xFD, 0xF9);
+    static final Color PRIMARY = new Color(0xB7, 0x79, 0x45);
+    static final Color PRIMARY_HOVER = new Color(0x96, 0x5D, 0x32);
+    static final Color TEXT_PRIMARY = new Color(0x49, 0x35, 0x2A);
+    static final Color TEXT_SECONDARY = new Color(0x8B, 0x70, 0x5C);
+    static final Color SUCCESS = new Color(0x4F, 0x77, 0x50);
+    static final Color ERROR = new Color(0xB9, 0x4B, 0x43);
+    static final Color BORDER = new Color(0xD6, 0xB4, 0x8C);
+
 
     static final Font TITLE_FONT = new Font(Font.SANS_SERIF, Font.BOLD, 22);
     static final Font SUBTITLE_FONT = new Font(Font.SANS_SERIF, Font.PLAIN, 14);

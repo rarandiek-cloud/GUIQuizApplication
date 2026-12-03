@@ -7,10 +7,9 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/**
- * Database connection settings, read from {@code db.properties}
- * in the working directory (see {@code db.properties.example}).
- */
+//Database connection settings, read from {@code db.properties}
+//in the working directory (see {@code db.properties.example}).
+
 public class DatabaseConfig {
 
     public static final Path DEFAULT_FILE = Path.of("db.properties");
@@ -37,13 +36,11 @@ public class DatabaseConfig {
         this.password = password;
     }
 
-    /**
-     * Loads the settings from a properties file. Missing keys use the defaults
-     * localhost:3306, database quiz_app, user root, empty password.
-     *
-     * @throws IOException              if the file exists but cannot be read
-     * @throws IllegalArgumentException if a value is invalid (e.g. a non-numeric port)
-     */
+    //Loads the settings from a properties file. Missing keys use the defaults
+     //localhost:3306, database quiz_app, user root, empty password.
+     //@throws IOException if the file exists but cannot be read
+     //@throws IllegalArgumentException if a value is invalid (e.g. a non-numeric port)
+
     public static DatabaseConfig load(Path file) throws IOException {
         Properties props = new Properties();
 
@@ -71,7 +68,7 @@ public class DatabaseConfig {
                 props.getProperty("db.password", ""));
     }
 
-    /** URL of the MySQL server without selecting a database. */
+    //URL of the MySQL server without selecting a database.
     public String getServerUrl() {
         return "jdbc:mysql://" + host + ":" + port
                 + "/?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&connectTimeout=5000";

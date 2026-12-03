@@ -15,10 +15,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 
-/**
- * Holds the application's shared objects (database, DAOs, services)
- * and the currently logged-in user.
- */
+// Holds the application's shared objects (database, DAOs, services) and the currently logged-in user.
+
 public class AppContext {
 
     public static final Path REPORTS_DIR = Path.of("reports");
@@ -38,13 +36,12 @@ public class AppContext {
         this.arguments = arguments;
     }
 
-    /**
-     * Reads the DB config, connects, creates the tables and imports the questions.
-     *
-     * @throws IOException              if a config or question file cannot be read
-     * @throws SQLException             if the database cannot be reached or updated
-     * @throws IllegalArgumentException if the configuration contains invalid values
-     */
+    //Reads the DB config, connects, creates the tables and imports the questions.
+
+     // @throws IOException              if a config or question file cannot be read
+     // @throws SQLException             if the database cannot be reached or updated
+     // @throws IllegalArgumentException if the configuration contains invalid values
+
     public void start() throws IOException, SQLException {
         DatabaseConfig config = DatabaseConfig.load(arguments.configFile());
 
@@ -60,7 +57,7 @@ public class AppContext {
         new QuestionImporter(databaseManager, questionDao).importQuestions(arguments.csvFile());
     }
 
-    /** Closes the database connection. */
+    //Closes the database connection.
     public void close() {
         if (databaseManager != null) {
             databaseManager.close();
