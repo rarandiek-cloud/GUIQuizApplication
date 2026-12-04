@@ -15,10 +15,10 @@ import java.awt.Font;
 final class UiStyle {
 
 
-    static final Color HEADER_BG = new Color(0x49, 0x35, 0x2A);
+    static final Color HEADER_BG = new Color(1, 97, 31);
     static final Color HEADER_FG = new Color(0xFF, 0xFD, 0xF9);
-    static final Color HEADER_SUB_FG = new Color(0xE8, 0xD5, 0xC0);
-    static final Color BACKGROUND = new Color(0xF5, 0xEB, 0xDD);
+    static final Color HEADER_SUB_FG = new Color(140, 197, 161);
+    static final Color BACKGROUND = new Color(217, 241, 224);
     static final Color CARD_BG = new Color(0xFF, 0xFD, 0xF9);
     static final Color PRIMARY = new Color(0xB7, 0x79, 0x45);
     static final Color PRIMARY_HOVER = new Color(0x96, 0x5D, 0x32);

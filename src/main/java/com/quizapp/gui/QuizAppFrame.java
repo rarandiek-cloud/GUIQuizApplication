@@ -33,6 +33,7 @@ public class QuizAppFrame extends JFrame {
     private final ResultScreen resultScreen;
     private final HistoryScreen historyScreen;
 
+    //Constructor initializes the window and create the different screens
     public QuizAppFrame(AppContext context) {
         super("Java Quiz Application");
         this.context = context;

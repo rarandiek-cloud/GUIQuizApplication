@@ -6,7 +6,7 @@ import com.quizapp.util.CSVReader;
 import java.nio.file.Path;
 
 /**
- * Command-line arguments of the application.
+ * Handling Command-line arguments of the application.
  *
  * <pre>
  *   --csv &lt;file&gt;      question bank CSV  (default data/Java_Quiz_Question_Bank.csv)
